@@ -1,0 +1,271 @@
+<div class="container">
+
+  <!-- Error Banner -->
+  <div class="alert alert-error" *ngIf="error">{{ error }}</div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn" [class.active]="activeTab === 'projects'" (click)="setTab('projects')">Projects</button>
+    <button class="tab-btn" [class.active]="activeTab === 'profile'" (click)="setTab('profile')">My Profile</button>
+    <button class="tab-btn" [class.active]="activeTab === 'matching'" (click)="setTab('matching')">Recommendations</button>
+    <button class="tab-btn" [class.active]="activeTab === 'contributions'" (click)="setTab('contributions')">Contributions</button>
+    <button class="tab-btn" [class.active]="activeTab === 'mentorship'" (click)="setTab('mentorship')">Mentorship</button>
+  </div>
+
+  <div class="spinner" *ngIf="loading">Loading...</div>
+
+  <!-- ─── PROJECTS TAB ─── -->
+  <div *ngIf="activeTab === 'projects' && !loading">
+    <div class="section-header">
+      <h2>Projects</h2>
+      <button class="btn btn-primary btn-sm" (click)="showCreateProject = !showCreateProject">
+        {{ showCreateProject ? 'Cancel' : '+ New Project' }}
+      </button>
+    </div>
+
+    <!-- Create Project Form -->
+    <div class="card" *ngIf="showCreateProject">
+      <h3>Create New Project</h3>
+      <div class="form-group">
+        <label>Title</label>
+        <input class="form-control" [(ngModel)]="newProject.title" placeholder="Project title">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea class="form-control" rows="3" [(ngModel)]="newProject.description" placeholder="Describe your project"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select class="form-control" [(ngModel)]="newProject.status">
+          <option value="OPEN">Open</option>
+          <option value="DRAFT">Draft</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" (click)="submitCreateProject()">Create</button>
+    </div>
+
+    <!-- Project List -->
+    <div *ngIf="projects.length === 0" class="alert alert-info">No projects found. Create one!</div>
+    <div class="card" *ngFor="let p of projects">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start">
+        <div>
+          <h3>{{ p.title }}</h3>
+          <p>{{ p.description }}</p>
+          <span class="badge" [class.open]="p.status === 'OPEN'" [class.in-progress]="p.status === 'IN_PROGRESS'" [class.completed]="p.status === 'COMPLETED'">
+            {{ p.status }}
+          </span>
+        </div>
+        <button class="btn btn-primary btn-sm" (click)="applyToProject(p.id || p._id)">Apply</button>
+      </div>
+
+      <!-- Roles -->
+      <div *ngIf="p.roles && p.roles.length > 0" style="margin-top:10px">
+        <strong style="font-size:12px">Open Roles:</strong>
+        <div *ngFor="let r of p.roles" style="margin-top:4px; padding-left:8px; font-size:12px; color:#555">
+          - {{ r.title }} ({{ r.experienceLevel }})
+          <span class="badge skill" *ngFor="let s of r.requiredSkills">{{ s }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── PROFILE TAB ─── -->
+  <div *ngIf="activeTab === 'profile' && !loading">
+    <div class="section-header">
+      <h2>My Profile</h2>
+    </div>
+
+    <div *ngIf="profile" class="card">
+      <p><strong>Username:</strong> {{ profile.username }}</p>
+      <p><strong>Email:</strong> {{ profile.email }}</p>
+      <p><strong>Reputation Score:</strong> {{ profile.reputationScore }}</p>
+
+      <hr style="margin: 12px 0; border-color: #eee">
+
+      <h3>Edit Profile</h3>
+      <div class="form-group">
+        <label>Bio</label>
+        <textarea class="form-control" rows="3" [(ngModel)]="editProfile.bio"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Experience Level</label>
+        <select class="form-control" [(ngModel)]="editProfile.experienceLevel">
+          <option value="JUNIOR">Junior</option>
+          <option value="MID">Mid</option>
+          <option value="SENIOR">Senior</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Availability (hrs/week)</label>
+        <input type="number" class="form-control" [(ngModel)]="editProfile.availabilityHoursPerWeek">
+      </div>
+      <button class="btn btn-primary btn-sm" (click)="saveProfile()">Save Profile</button>
+
+      <hr style="margin: 16px 0; border-color: #eee">
+
+      <!-- Skills -->
+      <h3>Skills</h3>
+      <div *ngIf="profile.skills && profile.skills.length > 0" style="margin-bottom:10px">
+        <span class="badge skill" *ngFor="let sk of profile.skills">
+          {{ sk.skillName }} ({{ sk.proficiency }})
+        </span>
+      </div>
+      <div style="display:flex; gap:8px; align-items:flex-end">
+        <div class="form-group" style="margin:0; flex:1">
+          <label>Skill Name</label>
+          <input class="form-control" [(ngModel)]="newSkill.skillName" placeholder="e.g. Java">
+        </div>
+        <div class="form-group" style="margin:0; flex:1">
+          <label>Proficiency</label>
+          <select class="form-control" [(ngModel)]="newSkill.proficiency">
+            <option value="BEGINNER">Beginner</option>
+            <option value="INTERMEDIATE">Intermediate</option>
+            <option value="ADVANCED">Advanced</option>
+          </select>
+        </div>
+        <button class="btn btn-primary btn-sm" (click)="addSkill()">Add Skill</button>
+      </div>
+    </div>
+
+    <div *ngIf="!profile" class="alert alert-info">No profile found. Your profile will be auto-created on first login.</div>
+  </div>
+
+  <!-- ─── MATCHING TAB ─── -->
+  <div *ngIf="activeTab === 'matching' && !loading">
+    <div class="section-header">
+      <h2>Recommended Projects For You</h2>
+      <button class="btn btn-primary btn-sm" (click)="loadMyRecommendations()">Refresh</button>
+    </div>
+
+    <div *ngIf="myRecommendations.length === 0" class="alert alert-info">
+      No recommendations yet. Update your profile and skills to get better matches.
+    </div>
+
+    <div class="card" *ngFor="let rec of myRecommendations">
+      <div style="display:flex; justify-content:space-between">
+        <div>
+          <h3>{{ rec.projectTitle || rec.projectId }}</h3>
+          <p>Match Score: <strong>{{ rec.matchScore | number:'1.0-1' }}%</strong></p>
+        </div>
+        <button class="btn btn-primary btn-sm" (click)="applyToProject(rec.projectId)">Apply</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CONTRIBUTIONS TAB ─── -->
+  <div *ngIf="activeTab === 'contributions' && !loading">
+    <div class="section-header">
+      <h2>Contributions & Milestones</h2>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label>Project ID</label>
+        <div style="display:flex; gap:8px">
+          <input class="form-control" [(ngModel)]="projectIdForContrib" placeholder="Enter project ID">
+          <button class="btn btn-primary btn-sm" (click)="loadMilestones()">Load</button>
+        </div>
+      </div>
+
+      <!-- Create Milestone -->
+      <div *ngIf="projectIdForContrib" style="margin-top:12px; border-top:1px solid #eee; padding-top:12px">
+        <strong>Add Milestone</strong>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap">
+          <input class="form-control" style="flex:2" [(ngModel)]="newMilestone.title" placeholder="Milestone title">
+          <input class="form-control" style="flex:2" [(ngModel)]="newMilestone.description" placeholder="Description">
+          <input type="date" class="form-control" style="flex:1" [(ngModel)]="newMilestone.dueDate">
+          <button class="btn btn-primary btn-sm" (click)="createMilestone()">Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Milestones -->
+    <div *ngFor="let m of milestones" class="card">
+      <h3>{{ m.title }} <span class="badge" [class.in-progress]="m.status === 'IN_PROGRESS'" [class.completed]="m.status === 'COMPLETED'">{{ m.status }}</span></h3>
+      <p>{{ m.description }} | Due: {{ m.dueDate || 'N/A' }}</p>
+
+      <!-- Tasks -->
+      <div *ngIf="m.tasks && m.tasks.length > 0">
+        <table class="table" style="margin-top:8px">
+          <thead>
+            <tr><th>Task</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let t of m.tasks">
+              <td>{{ t.title }}</td>
+              <td><span class="badge">{{ t.status }}</span></td>
+              <td>
+                <select (change)="updateTaskStatus(t.id, $any($event.target).value)" style="font-size:12px; border:1px solid #ccc; padding:3px">
+                  <option value="">Change Status</option>
+                  <option value="TODO">TODO</option>
+                  <option value="IN_PROGRESS">IN_PROGRESS</option>
+                  <option value="IN_REVIEW">IN_REVIEW</option>
+                  <option value="DONE">DONE</option>
+                </select>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Add Task -->
+      <div style="margin-top:8px; display:flex; gap:8px">
+        <input class="form-control" [(ngModel)]="newTask.title" placeholder="Task title">
+        <button class="btn btn-primary btn-sm" (click)="selectedMilestoneId = m.id; createTask()">Add Task</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── MENTORSHIP TAB ─── -->
+  <div *ngIf="activeTab === 'mentorship' && !loading">
+    <div class="grid-2">
+      <!-- Mentors List -->
+      <div>
+        <div class="section-header">
+          <h2>Available Mentors</h2>
+          <button class="btn btn-primary btn-sm" (click)="loadMentors()">Refresh</button>
+        </div>
+
+        <div *ngIf="mentors.length === 0" class="alert alert-info">No mentors found.</div>
+        <div class="card" *ngFor="let m of mentors">
+          <h3>{{ m.userId }}</h3>
+          <p>Specialties: {{ m.specialties }}</p>
+          <p>Max Mentees: {{ m.maxMentees }}</p>
+          <button class="btn btn-primary btn-sm" (click)="mentorRequest.mentorId = m.userId">Request Mentorship</button>
+        </div>
+      </div>
+
+      <!-- Right Panel -->
+      <div>
+        <!-- Register as Mentor -->
+        <div class="card" style="margin-bottom:16px">
+          <h3>Register as Mentor</h3>
+          <div class="form-group">
+            <label>Specialties (comma separated)</label>
+            <input class="form-control" [(ngModel)]="mentorData.specialties" placeholder="Java, Spring Boot, Angular">
+          </div>
+          <div class="form-group">
+            <label>Max Mentees</label>
+            <input type="number" class="form-control" [(ngModel)]="mentorData.maxMentees">
+          </div>
+          <button class="btn btn-primary btn-sm" (click)="registerMentor()">Register</button>
+        </div>
+
+        <!-- Request Mentorship -->
+        <div class="card">
+          <h3>Request Mentorship</h3>
+          <div class="form-group">
+            <label>Mentor ID</label>
+            <input class="form-control" [(ngModel)]="mentorRequest.mentorId" placeholder="Mentor's user ID">
+          </div>
+          <div class="form-group">
+            <label>Message</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="mentorRequest.requestMessage" placeholder="Why do you want mentorship?"></textarea>
+          </div>
+          <button class="btn btn-primary btn-sm" (click)="sendMentorRequest()">Send Request</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>

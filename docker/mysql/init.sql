@@ -1,0 +1,3 @@
+CREATE DATABASE IF NOT EXISTS user_service;
+CREATE DATABASE IF NOT EXISTS contribution_service;
+CREATE DATABASE IF NOT EXISTS mentorship_service;

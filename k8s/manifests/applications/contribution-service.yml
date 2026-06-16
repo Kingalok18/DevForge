@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contribution-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: contribution-service
+  template:
+    metadata:
+      labels:
+        app: contribution-service
+    spec:
+      containers:
+        - name: contribution-service
+          image: saiupadhyayula007/new-contribution-service:latest
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: SPRING_DATASOURCE_URL
+                  name: contribution-service-config
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                configMapKeyRef:
+                  key: SPRING_DATASOURCE_USERNAME
+                  name: contribution-service-config
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                configMapKeyRef:
+                  key: SPRING_DATASOURCE_PASSWORD
+                  name: contribution-service-config
+            - name: LOKI_URL
+              valueFrom:
+                configMapKeyRef:
+                  key: LOKI_URL
+                  name: common-config
+            - name: MANAGEMENT_ZIPKIN_TRACING_ENDPOINT
+              valueFrom:
+                configMapKeyRef:
+                  key: MANAGEMENT_ZIPKIN_TRACING_ENDPOINT
+                  name: common-config
+            - name: SPRING_KAFKA_BOOTSTRAP_SERVERS
+              value: "broker.default.svc.cluster.local:9092"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contribution-service
+spec:
+  selector:
+    app: contribution-service
+  ports:
+    - protocol: TCP
+      port: 8083
+      targetPort: 8083
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: contribution-service-config
+data:
+  SPRING_DATASOURCE_URL: "jdbc:mysql://mysql.default.svc.cluster.local:3306/contribution_service"
+  SPRING_DATASOURCE_USERNAME: "root"
+  SPRING_DATASOURCE_PASSWORD: "mysql"
